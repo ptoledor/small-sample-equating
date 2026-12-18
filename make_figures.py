@@ -108,7 +108,7 @@ def main() -> None:
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(FIG / "fig2_real_data.png", dpi=150)
+    fig.savefig(FIG / "fig3_real_data.png", dpi=150)
     plt.close(fig)
 
     out.append("\n## Table G. Real data: RMSE in grade points\n")
@@ -136,8 +136,58 @@ def main() -> None:
         rows.append((f"n={n}, Q={Q}, T={T}", share))
     out.append(md_table(pd.DataFrame(rows, columns=["design", "share"]).set_index("design")))
 
+    irt_section(out)
     (RES / "tables.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print((RES / "tables.md").read_text(encoding="utf-8"))
+
+
+IRT_M = ["item_mean", "additive_shrunk", "irt_1pl", "irt_2pl", "auto"]
+IRT_LABEL = {**LABEL, "irt_1pl": "IRT 1PL", "irt_2pl": "IRT 2PL", "auto": "Auto (cross-validated)",
+             "oracle": "Better of shrunk / 2PL (oracle)"}
+IRT_STYLE = {**STYLE, "irt_1pl": dict(color="#b9770e", marker="v"), "irt_2pl": dict(color="#6c3483", marker="P"),
+             "auto": dict(color="black", marker="x", linestyle="--")}
+
+
+def irt_section(out: list[str]) -> None:
+    """Figure 2 and Tables N-Q from results/irt_runs.csv (simulate_irt.py)."""
+    df = pd.read_csv(RES / "irt_runs.csv")
+    df["oracle"] = df[["additive_shrunk", "irt_2pl"]].min(axis=1)
+    key = ["generator", "responses_per_item"]
+    r = rel(df, key, IRT_M + ["oracle"])
+    rd = rel(df, ["generator", "bank_size", "responses_per_item"], IRT_M)
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
+    for ax, gen in zip(axes, ["additive", "multiplicative", "irt"]):
+        for Q, ls in ((20, "-"), (40, ":")):
+            sub = rd.loc[(gen, Q)]
+            for m in IRT_M:
+                style = {**IRT_STYLE[m], "linestyle": ls}
+                ax.plot(sub.index, sub[m], label=IRT_LABEL[m] if Q == 20 else None, **style)
+        ax.set_xscale("log")
+        ax.set_xticks([2, 5, 10, 25, 75, 250])
+        ax.set_xticklabels([2, 5, 10, 25, 75, 250])
+        ax.minorticks_off()
+        ax.set_ylim(0.3, 1.15)
+        ax.set_title(f"generator: {gen}")
+        ax.set_xlabel("responses per item")
+        ax.grid(alpha=0.3)
+    axes[0].set_ylabel("RMSE / RMSE without correction")
+    axes[0].legend(fontsize=8)
+    fig.text(0.5, 0.005, "responses per item = students × items per student / bank size. Solid: 20 items, 5 per student; dotted: 40 items, 4 per student. Both noise levels averaged.",
+             ha="center", fontsize=8)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(FIG / "fig2_irt.png", dpi=150)
+    plt.close(fig)
+
+    out.append("\n## Table N. IRT comparison: relative RMSE by generator and responses per item (both noise levels)\n")
+    out.append(md_table(r.rename(columns=IRT_LABEL)))
+    out.append("\n## Table O. IRT comparison: relative RMSE by generator, noise and responses per item\n")
+    out.append(md_table(rel(df, ["generator", "noise", "responses_per_item"],
+                            ["item_mean", "additive_shrunk", "irt_2pl", "auto", "oracle"]).rename(columns=IRT_LABEL)))
+    out.append("\n## Table P. Share of runs where the automatic choice picked the 2PL model\n")
+    share = df.assign(pick=df["auto_choice"].eq("2pl")).groupby(key)["pick"].mean().unstack("generator")
+    out.append(md_table(share, fmt="{:.2f}"))
+    out.append("\n## Table Q. IRT comparison: overall relative RMSE by generator\n")
+    out.append(md_table(rel(df, ["generator"], ["thesis", *IRT_M, "oracle"]).rename(columns=IRT_LABEL)))
 
 
 if __name__ == "__main__":

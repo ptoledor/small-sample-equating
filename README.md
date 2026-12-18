@@ -7,11 +7,16 @@ harder ones by luck. This repository contains a simple way to correct scores for
 
 - **The method:** estimate each item's difficulty from within-student score differences, then subtract it.
 - **What it is:** one step of the additive model *score = student effect + item effect* (see the paper, Section 3).
-- **When it helps:** in simulations, corrections cut the scoring error by about 25â€“40% on average: around half
+- **When it helps:** in simulations, corrections cut the scoring error by about 25–40% on average: around half
   when per-item noise is low, much less in small noisy classes. With low noise use the shrunk additive fit
   (`additive_shrunk`); with high noise the plain item mean (`item_mean`) is as good or better. On one real course
   it helped only about 5%, because students' performance varied from test to test much more than the tests differed
   in difficulty. The paper gives a diagnostic for when a correction is worth it.
+- **When to switch to IRT:** not at a fixed class size; it depends mainly on the shape of the scores. With additive
+  scores the linear corrections win at every size, and with few responses per item and noisy scores IRT can be worse
+  than no correction. When scores are not additive, a 2PL model gains from a few points to a lot once each item has
+  about 5–10 responses. `irt.auto_corrected_scores` picks between the shrunk additive fit and a 2PL by
+  cross-validation.
 - **Honest note:** the original 2022 estimator (`pairwise_thesis`) works, but it was never the best option in the
   re-analysis.
 
@@ -43,13 +48,14 @@ python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt      # Linux/macOS: .venv/bin/pip
 python -m pytest
 python simulate.py 200 2026        # ~15 min, writes results/
+python simulate_irt.py 200 2027    # comparison with IRT models, ~30 min on 16 cores
 python real_data.py 2000 2026
 python make_figures.py             # writes paper/figures and results/tables.md
 python make_datasets.py            # writes data/simulated/
 ```
 
-All outputs are already in `results/`, including every one of the 38,400 simulated runs
-(`results/simulation_runs.csv`, about 7 MB). You only need to re-run the scripts to check or extend them.
+All outputs are already in `results/`, including every one of the 38,400 + 14,400 simulated runs
+(`results/simulation_runs.csv`, about 7 MB, and `results/irt_runs.csv`). You only need to re-run the scripts to check or extend them.
 
 ## Example data with known truth
 
@@ -62,7 +68,7 @@ python example.py small_additive     # or small_noisy, medium_irt, medium_multip
 ```
 
 The input format is a plain table `student, item, score`, one row per answered item, so you can try your own
-exam in the same way. `data/course_grades.csv` is a separate real example (45 students Ã— 5 tests).
+exam in the same way. `data/course_grades.csv` is a separate real example (45 students × 5 tests).
 
 ## Contents
 
@@ -70,12 +76,13 @@ exam in the same way. `data/course_grades.csv` is a separate real example (45 st
 |---|---|
 | `equating.py` | Estimators, score correction, assignment designs, redundancy lower bound |
 | `simulate.py` | Simulation study (3 data generators, 192 conditions) |
+| `irt.py`, `simulate_irt.py` | IRT models for continuous scores, automatic model choice, and their comparison |
 | `real_data.py` | Illustration on real course grades |
 | `make_datasets.py`, `example.py` | Example simulated exams with known truth, and a worked example |
 | `make_figures.py` | Figures and tables for the paper |
 | `tests/` | Unit tests |
 | `data/simulated/` | Five simulated question-bank exams with ground truth |
-| `data/course_grades.csv` | De-identified real grades (45 students Ã— 5 tests) |
+| `data/course_grades.csv` | De-identified real grades (45 students × 5 tests) |
 | `results/` | All simulation runs, summaries and the tables quoted in the paper |
 | `paper/` | The paper |
 | `thesis_2022/` | The original thesis report (Spanish) |
@@ -87,23 +94,27 @@ Ideas for improving it, such as real question-bank data, non-linear models or mo
 
 ---
 
-## Resumen en espaÃ±ol
+## Resumen en español
 
-CorrecciÃ³n de puntajes para pruebas armadas desde un banco de preguntas, donde cada alumno responde preguntas
-distintas y algunos reciben, por azar, las mÃ¡s difÃ­ciles. El mÃ©todo estima la dificultad de cada pregunta comparando
+Corrección de puntajes para pruebas armadas desde un banco de preguntas, donde cada alumno responde preguntas
+distintas y algunos reciben, por azar, las más difíciles. El método estima la dificultad de cada pregunta comparando
 los puntajes dentro de cada alumno y la descuenta. Es exactamente un paso del modelo aditivo alumno + pregunta.
 
 Resultados principales:
 
-- En simulaciÃ³n, corregir reduce el error del puntaje entre 25% y 40% en promedio: cerca de la mitad cuando el ruido
+- En simulación, corregir reduce el error del puntaje entre 25% y 40% en promedio: cerca de la mitad cuando el ruido
   es bajo y bastante menos en cursos chicos con mucho ruido. Con poco ruido conviene el modelo aditivo con
   encogimiento (`additive_shrunk`); con mucho ruido basta el promedio simple por pregunta (`item_mean`).
-- El estimador original de la tesis funciona, pero en la reevaluaciÃ³n nunca fue la mejor opciÃ³n.
-- Balancear la asignaciÃ³n de preguntas aporta poco.
+- El estimador original de la tesis funciona, pero en la reevaluación nunca fue la mejor opción.
+- ¿Cuándo pasar a IRT? No depende tanto del tamaño del curso sino de la forma de los puntajes. Si son aditivos, los
+  métodos simples ganan siempre, y con pocas respuestas por pregunta y mucho ruido IRT puede empeorar las notas. Si no
+  lo son, un modelo 2PL gana desde unos pocos puntos hasta bastante, una vez que cada pregunta tiene unas 5 a 10
+  respuestas. `irt.auto_corrected_scores` elige solo entre ambos con validación cruzada.
+- Balancear la asignación de preguntas aporta poco.
 - El repositorio trae cinco pruebas simuladas con la "verdad" conocida (`data/simulated/`) y un ejemplo de uso
-  (`example.py`), ademÃ¡s de todas las corridas de la simulaciÃ³n.
+  (`example.py`), además de todas las corridas de la simulación.
 - Como ejemplo con datos reales (un curso de 45 alumnos), la mejora fue de solo ~5%, porque el rendimiento de cada alumno variaba de una prueba a
-  otra mucho mÃ¡s que la dificultad entre pruebas. El paper incluye una regla para saber de antemano cuÃ¡nto se puede
+  otra mucho más que la dificultad entre pruebas. El paper incluye una regla para saber de antemano cuánto se puede
   ganar.
 
-Esta versiÃ³n revisa y corrige la tesis de pregrado original (2022), que estÃ¡ en `thesis_2022/`.
+Esta versión revisa y corrige la tesis de pregrado original (2022), que está en `thesis_2022/`.

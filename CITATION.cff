@@ -8,7 +8,7 @@ authors:
 license: MIT
 doi: "10.5281/zenodo.25370150"
 repository-code: "https://github.com/ptoledor/small-sample-equating"
-version: "1.0.0"
+version: "1.1.0"
 date-released: "2026-12-18"
 keywords:
   - test equating
@@ -17,3 +17,4 @@ keywords:
   - incomplete designs
   - educational measurement
   - balanced incomplete block design
+  - item response theory

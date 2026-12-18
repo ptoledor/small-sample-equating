@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .pytest_cache/
 results/simulation_log.txt
+results/irt_log.txt

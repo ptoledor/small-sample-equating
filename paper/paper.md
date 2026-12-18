@@ -2,7 +2,7 @@
 
 **Pedro Toledo Rivera**
 
-Version 1.0 — December 2026. Revised and extended from an undergraduate engineering thesis report (2022, in Spanish; included in `thesis_2022/`).
+Version 1.1 — December 2026 (adds the comparison with IRT models, Section 6). Revised and extended from an undergraduate engineering thesis report (2022, in Spanish; included in `thesis_2022/`).
 
 ---
 
@@ -29,6 +29,13 @@ depends mainly on the noise:
 
 Balancing the item assignment changes the error by 0–3%.
 
+A second simulation (14,400 exams, up to 1,000 students) compares these corrections with IRT models. There is no
+class size at which IRT simply takes over: which model wins depends mainly on the shape of the scores. With additive
+scores the linear corrections are best at every size, and with few responses per item and noisy scores the IRT models
+can be worse than no correction. When scores follow a logistic curve a 2PL model is best at every size. With
+non-additive scores of another kind it gains a few points once each item has about 5–10 responses. A cross-validated
+choice between the shrunk additive fit and the 2PL is within 2 points of the best method in 58 of 72 conditions.
+
 The repository also provides five simulated example exams with known ground truth for anyone who wants to try
 or improve the methods. As an illustration with real grades (one course, 45 students, five tests), the gain is
 about 5%. In about 11% of simulated random assignments the
@@ -36,7 +43,8 @@ correction made the error worse. The reason is that the tests differ little in d
 student-by-test variation. We give a simple diagnostic that predicts the attainable gain from that ratio. Code, data and
 all results are openly available.
 
-**Keywords:** test equating; small samples; question banks; incomplete designs; additive model; shrinkage.
+**Keywords:** test equating; small samples; question banks; incomplete designs; additive model; shrinkage; item
+response theory; cross-validation.
 
 ---
 
@@ -64,9 +72,11 @@ cleaner formulation, stronger baselines, a larger simulation, a real-data check 
 - Section 2 states the problem and the estimators.
 - Section 3 shows what the thesis estimator is.
 - Section 4 discusses the design of the assignment.
-- Sections 5 and 6 report the simulation and the real-data study.
-- Section 7 gives practical guidance.
-- Section 8 lists limitations and corrections to the original report.
+- Section 5 reports the simulation study.
+- Section 6 compares the corrections with IRT models and asks when they should take over.
+- Section 7 illustrates the methods on real grades.
+- Section 8 gives practical guidance.
+- Section 9 lists limitations and corrections to the original report.
 
 ## 2. Problem and estimators
 
@@ -99,7 +109,8 @@ We compare these estimators:
 
 Item-response models such as the Rasch model (Rasch, 1960) are the standard tool for binary items. Here item scores
 are continuous (0–100 points or grades), and the additive model is the natural linear counterpart. Non-linearity is
-tested through the IRT-type data generator in Section 5.
+tested through the IRT-type data generator in Section 5, and IRT-type models fitted to continuous scores are compared
+directly in Section 6.
 
 ## 3. What the thesis estimator is
 
@@ -260,10 +271,88 @@ the naive item mean improves on no correction.
 | medium_multiplicative | 60 / 20 / 5 | multiplicative, 8 | 4.58 | 3.61 | **3.53** | 3.67 | 3.63 |
 | large_irt | 300 / 30 / 6 | irt, 8 | 7.18 | 4.42 | 4.42 | **4.34** | 4.34 |
 
-`example.py` runs the diagnostic of Section 7 and the corrections on any of them. It reads a plain table
+`example.py` runs the diagnostic of Section 8 and the corrections on any of them. It reads a plain table
 `student, item, score`, so the same script works on a real exam.
 
-## 6. An illustration with real grades
+## 6. When should a traditional IRT model take over?
+
+The usual advice is that item response theory (IRT) needs large samples, so small classes should use simpler
+corrections and large ones should switch to IRT. We tested where that switch happens.
+
+**Models.** We fit two IRT-type models to the continuous item scores, rescaled to [0, 1]:
+*y*<sub>ij</sub> = logistic(*a*<sub>j</sub>(θ<sub>i</sub> − *b*<sub>j</sub>)) + error. In the **1PL** version all items share
+one slope *a* (Rasch-like, Rasch 1960); in the **2PL** version each item has its own slope (Birnbaum, 1968). Both are
+fitted by penalised least squares with weak priors (θ ~ N(0, 1), *b* ~ N(0, 2²), log *a* ~ N(0, 0.5²)), which keeps
+them stable with few responses. A student's corrected score keeps the observed item scores and replaces each unanswered
+item by the model's prediction (`irt.py`).
+
+We also test an **automatic choice**: 5-fold cross-validation on the observed cells picks the shrunk additive fit or
+the 2PL, whichever predicts held-out scores better. Items nobody answered are left out of the comparison, each student's
+items are spread over different folds, and a held-out score is used only if its student and its item both keep some
+training data. The naive item mean is not among the candidates.
+
+In both fits the residual variance is re-estimated once from the residuals. Its degrees of freedom are floored at half
+the number of observations; without this floor, designs with almost as many parameters as observations (about 2
+responses per item) give a wildly inflated variance and the priors swamp the data.
+
+**Design.** The key quantity is the number of responses per item, *r* = *nT*/*Q*. We crossed the three generators of
+Section 5 with *n* ∈ {20, 30, 45, 100, 300, 1000}, (*Q*, *T*) ∈ {(20, 5), (40, 4)} and σ ∈ {5, 15}, with random
+assignment. This gives *r* from 2 to 250, in 72 cells × 200 replications = 14,400 simulated exams (`simulate_irt.py`).
+
+![Relative RMSE versus responses per item](figures/fig2_irt.png)
+
+*Figure 2. Relative RMSE against responses per item, by data generator (both noise levels averaged). Solid lines: 20 items, 5 per student; dotted: 40 items, 4 per student.*
+
+*Table 4. Relative RMSE at selected numbers of responses per item (both noise levels averaged; best in bold).*
+
+| Generator | Responses per item | Item mean | Shrunk additive | IRT 1PL | IRT 2PL | Auto |
+|---|---|---|---|---|---|---|
+| additive | 2 | 1.015 | **0.844** | 1.021 | 0.987 | 0.849 |
+| additive | 5 | 0.817 | **0.761** | 0.778 | 0.788 | 0.765 |
+| additive | 25 | **0.702** | **0.702** | 0.705 | 0.711 | 0.703 |
+| additive | 250 | **0.691** | **0.691** | 0.698 | 0.692 | **0.691** |
+| multiplicative | 2 | 1.140 | **0.856** | 1.001 | 0.949 | 0.864 |
+| multiplicative | 5 | 0.876 | 0.769 | 0.777 | **0.764** | 0.767 |
+| multiplicative | 25 | 0.726 | 0.717 | 0.710 | **0.675** | 0.686 |
+| multiplicative | 250 | 0.699 | 0.698 | 0.693 | **0.657** | **0.657** |
+| irt | 2 | 1.103 | 0.772 | 0.871 | **0.716** | 0.736 |
+| irt | 5 | 0.783 | 0.645 | 0.560 | **0.513** | 0.529 |
+| irt | 25 | 0.603 | 0.588 | 0.490 | **0.420** | **0.420** |
+| irt | 250 | 0.577 | 0.575 | 0.479 | **0.410** | **0.410** |
+
+**Results.**
+
+- **There is no sample-size threshold in the usual sense.** Which model wins depends on the *shape* of the scores much
+  more than on the size of the class. The ranking settles at about 10 responses per item and barely changes after that.
+- **When scores are additive,** the linear corrections are best at every size and the IRT models never are. At σ = 5
+  the shrunk additive fit is best; at σ = 15 the naive item mean is, as in Section 5. With 2–3 responses per item and
+  σ = 15 the 1PL and 2PL are even worse than no correction.
+- **When scores follow a 2PL-type curve** (the IRT generator), the 2PL is best at every size, even with 2 responses per
+  item (0.72 against 0.77 for the shrunk fit). The gap grows with *r*: at 25 or more responses per item the relative
+  RMSE is about 0.24 against 0.48 at σ = 5 and 0.58 against 0.67 at σ = 15.
+- **With the multiplicative generator of the original report,** which does not belong to the 2PL family, the 2PL starts
+  to lead at about 5 responses per item at σ = 5 and at about 7–10 at σ = 15, and the advantage stays modest. At 25 or more
+  responses per item it is about 6 points at σ = 5 and 2 points at σ = 15. Here the gain comes from the interaction between
+  students and items, not from bounded scores, which are rare with this generator (0.1% of scores at 0 or 100,
+  against 2% for the additive and 9% for the IRT generator at σ = 5).
+- **The 1PL is rarely the best choice.** It beats the shrunk fit on IRT-type data but is always behind the 2PL there,
+  and it is among the worst models on additive data with few responses.
+- **The automatic choice is a good default, not an oracle.** Averaged over all cells its relative RMSE is 0.738 for
+  additive data (best single method 0.736), 0.732 for multiplicative data (best single method, the 2PL, 0.735) and 0.500
+  for IRT-type data (2PL 0.493). It is within 2 points of the best method in 58 of the 72 cells. Most exceptions are at
+  σ = 15. With additive data the naive item mean, which the choice does not consider, wins by up to 6 points. With
+  multiplicative and IRT-type data at about 5–10 responses per item, cross-validation is noisy and picks the 2PL too
+  rarely, costing 2–4 points. With IRT-type data at 2 responses per item it costs 4 points even at σ = 5. It picks the 2PL in at most 12% of runs with additive
+  data, and in at least 94% with IRT-type data once *r* ≥ 10 (Tables N–Q in `results/tables.md`).
+
+The IRT-type generator is exactly the model the 2PL fits, including the N(0, 1) distribution of abilities that its prior
+assumes, so the large advantage there is the best case. The multiplicative generator is the fairer test, and there the
+gain is a few points. The fair reading is: **once each item has about 5–10 responses, fit both the shrunk additive model
+and a 2PL and keep whichever predicts held-out scores better. If the scores are essentially additive, nothing is lost;
+if they are not, the 2PL can pay off, by a lot when scores follow a logistic curve. With few responses per item and
+noisy scores, stay with the linear corrections.**
+
+## 7. An illustration with real grades
 
 The evidence of this paper is the simulation study. This section only illustrates the methods on the one real dataset
 the author had at hand. We use the grades of one undergraduate engineering course: 45 students and five tests, on the Chilean 1.0–7.0 scale.
@@ -271,7 +360,7 @@ Every student sat every test, so the full-information mean is known. We emulate 
 student *T* ∈ {2, 3, 4} of the five tests, either at random or with the balanced design. We then correct the scores and
 compare them with the true mean of the five. Each condition is replicated 2,000 times.
 
-*Table 4. RMSE in grade points (random design).*
+*Table 5. RMSE in grade points (random design).*
 
 | Tests per student | No correction | Thesis | Item mean | Additive LS | Shrinkage | Thesis, bonus only |
 |---|---|---|---|---|---|---|
@@ -285,20 +374,20 @@ worse in about 11% of them. This range describes assignment-to-assignment variab
 for a population effect. The four main methods are within about 1.5 points of each other. The naive item mean is
 slightly ahead, as Section 5 predicts for a noisy setting. The balanced design changes nothing.
 
-![Real data](figures/fig2_real_data.png)
+![Real data](figures/fig3_real_data.png)
 
-*Figure 2. RMSE on real grades by number of tests per student (random design).*
+*Figure 3. RMSE on real grades by number of tests per student (random design).*
 
 **Why the gain is small.** We fit the additive model to the complete 45 × 5 matrix. The test means range from 4.40 to
 5.46, which corresponds to a standard deviation of the test effects of 0.46 grade points. The student-by-test residual,
 the part no correction can remove, has a standard deviation of 1.11. Students' performance varies from test to test much
-more than the tests differ from each other, which leaves little room for a difficulty correction (Section 7).
+more than the tests differ from each other, which leaves little room for a difficulty correction (Section 8).
 
 **Relation to the original report.** The 2022 report gives a table of errors (its Table 1) from which it states a 40%
 error reduction on these data. That table appears to use a different error metric, which we could not reconstruct from
 the archived code. With the RMSE of the mean grade, the same data and the same estimator give about 5%.
 
-## 7. When is a correction worth it?
+## 8. When is a correction worth it?
 
 Assume an additive structure with item effects of variance σ<sub>d</sub><sup>2</sup> and independent residuals of
 variance σ<sub>ε</sub><sup>2</sup>, and assume items are assigned at random. The error of the uncorrected mean is the
@@ -323,13 +412,21 @@ same value. At most about 8% can therefore be gained, and the estimators reach a
    - When the residual noise is high relative to what each student contributes (few items per student), the naive
      item mean is simpler and at least as good.
    - The one-step thesis estimator is a reasonable spreadsheet approximation, but not the best choice.
+4. With about 5–10 or more responses per item, also fit a 2PL model and keep whichever predicts held-out scores
+   better (`irt.auto_corrected_scores`). With fewer responses per item and noisy scores, stay with the linear
+   corrections.
 
-## 8. Limitations
+## 9. Limitations
 
 - The real-data check uses one course and five tests that were not designed as interchangeable items. A proper
   evaluation needs data from an actual question bank with item-level scores.
-- The additive model assumes that item difficulty shifts all students equally. The IRT-type generator shows that the
-  corrections remain useful when this fails, but heavy ceiling or floor effects would call for a non-linear model.
+- The additive model assumes that item difficulty shifts all students equally. When this fails, a 2PL model can do
+  better (Section 6). The IRT models here are for continuous item scores; binary (right/wrong) items would need the
+  usual IRT likelihoods, which were not tested.
+- The IRT comparison uses three generators only. Real question-bank data may favour either model, which is why the
+  practical rule relies on cross-validation rather than on the simulation's winner.
+- The automatic choice does not consider the naive item mean, which is the best method with additive, noisy data.
+  Adding it as a third candidate is a natural improvement that was not tested.
 - The shrinkage factor uses a simple method-of-moments estimate with an approximate sampling variance. A restricted
   maximum-likelihood fit of the random-effects model would be the principled alternative.
 - Corrections that lower scores raise questions of fairness and acceptance that are not statistical. The "bonus only"
@@ -337,7 +434,7 @@ same value. At most about 8% can therefore be gained, and the estimators reach a
 - Modules (a fixed number of items per topic, as in the original report) change the counting in Section 4. The
   estimators themselves are unchanged.
 
-## 9. Conclusions
+## 10. Conclusions
 
 The item-level correction proposed in 2022 is sound but not new in substance. It is one step of the additive
 student-plus-item model, which has a long history in the analysis of incomplete experiments (Yates, 1933). Its value is
@@ -347,14 +444,16 @@ equating fails, namely small classes and many distinct exams.
 The re-analysis sharpens the recommendations:
 
 - Check first whether the items differ enough to matter (ρ\*).
+- Whether to switch to IRT depends on the shape of the scores more than on class size. Once each item has about 5–10
+  responses, let cross-validation choose between the shrunk additive fit and a 2PL.
 - Use the shrunk additive fit when noise is moderate, and the plain item mean when it is high.
 - Do not spend effort on optimising the assignment.
 - Expect modest gains on real classroom data.
 
 ## Reproducibility
 
-All code is in this repository (`equating.py`, `simulate.py`, `real_data.py`, `make_figures.py`,
-`make_datasets.py`, `example.py`), with unit tests in `tests/`. The simulated example exams are in `data/simulated/`.
+All code is in this repository (`equating.py`, `irt.py`, `simulate.py`, `simulate_irt.py`, `real_data.py`,
+`make_figures.py`, `make_datasets.py`, `example.py`), with unit tests in `tests/`. The simulated example exams are in `data/simulated/`.
 All simulation runs are in `results/`. The real grades are in `data/course_grades.csv`, without identifiers and with
 shuffled rows. Every number above is in `results/tables.md` or `data/simulated/rmse_by_method.csv`, which are
 regenerated with:
@@ -362,6 +461,7 @@ regenerated with:
 ```
 python -m pytest
 python simulate.py 200 2026
+python simulate_irt.py 200 2027   # about 30 minutes on 16 cores
 python real_data.py 2000 2026
 python make_figures.py
 python make_datasets.py
@@ -376,6 +476,8 @@ version.
 
 - Babcock, B., Albano, A., & Raymond, M. (2012). Nominal weights mean equating: A method for very small samples.
   *Educational and Psychological Measurement, 72*(4), 608–628. https://doi.org/10.1177/0013164411428609
+- Birnbaum, A. (1968). Some latent trait models and their use in inferring an examinee's ability. In F. M. Lord &
+  M. R. Novick, *Statistical theories of mental test scores* (pp. 397–479). Addison-Wesley.
 - Bose, R. C. (1939). On the construction of balanced incomplete block designs. *Annals of Eugenics, 9*(4), 353–399.
 - Departamento de Evaluación, Medición y Registro Educacional (DEMRE) (2018). *Prueba de Selección Universitaria:
   Informe Técnico, Admisión 2018*. Universidad de Chile.

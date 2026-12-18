@@ -121,3 +121,50 @@ def test_rejects_missing_scores_and_bad_shapes():
     E2[X] = np.nan
     with pytest.raises(ValueError):
         eq.additive_ls(X, E2)
+
+
+def test_irt_gradient_matches_finite_differences():
+    from scipy.optimize import check_grad
+    import irt
+    rng = np.random.default_rng(1)
+    n, Q = 25, 7
+    M = eq.random_assignment(n, Q, 3, rng)
+    Y = rng.uniform(0, 1, (n, Q))
+    for model in ("1pl", "2pl"):
+        p = rng.normal(0, 0.5, n + Q + (Q if model == "2pl" else 1))
+        f = lambda v: irt._objective(v, Y, M, n, Q, model, 0.02)[0]  # noqa: E731
+        g = lambda v: irt._objective(v, Y, M, n, Q, model, 0.02)[1]  # noqa: E731
+        assert check_grad(f, g, p) < 1e-3
+
+
+def test_irt_recovers_logistic_scores_in_large_sample():
+    import irt
+    rng = np.random.default_rng(2)
+    n, Q = 400, 10
+    th, b, a = rng.normal(0, 1, n), rng.normal(0, 0.8, Q), rng.lognormal(0, 0.3, Q)
+    E = 100 / (1 + np.exp(-1.7 * a[None, :] * (th[:, None] - b[None, :]))) + rng.normal(0, 2, (n, Q))
+    X = eq.random_assignment(n, Q, 5, rng)
+    target = E.mean(axis=1)
+    rmse = lambda c: np.sqrt(np.mean((c - target) ** 2))  # noqa: E731
+    assert rmse(irt.corrected_scores(X, E, "2pl")) < 0.5 * rmse(eq.correct_scores(X, E, np.zeros(Q)))
+
+
+def test_irt_keeps_observed_scores_and_rejects_bad_model():
+    import irt
+    X, E, _ = additive_data(n=30, Q=6, T=6)
+    np.testing.assert_allclose(irt.corrected_scores(X, E, "1pl"), E.mean(axis=1))
+    with pytest.raises(ValueError):
+        irt.fit(X, E, "3pl")
+
+
+def test_auto_choice_follows_the_data_shape():
+    import irt
+    rng = np.random.default_rng(3)
+    n, Q = 200, 10
+    X = eq.random_assignment(n, Q, 5, rng)
+    th, b = rng.normal(0, 1.2, n), rng.normal(0, 1, Q)
+    logistic = 100 / (1 + np.exp(-2.5 * (th[:, None] - b[None, :]))) + rng.normal(0, 2, (n, Q))
+    additive = rng.normal(55, 8, n)[:, None] + rng.normal(0, 8, Q)[None, :] + rng.normal(0, 2, (n, Q))
+    assert irt.choose_model(X, logistic, rng) == "2pl"
+    assert irt.choose_model(X, additive, rng) == "additive"
+    assert irt.choose_model(eq.random_assignment(20, 40, 4, rng), np.full((20, 40), 50.0)) == "additive"
