@@ -1,5 +1,7 @@
 # Item-level equating for question-bank exams in small classes
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25370150.svg)](https://doi.org/10.5281/zenodo.25370150)
+
 When an exam is built from a question bank, each student gets a different set of questions, and some get
 harder ones by luck. This repository contains a simple way to correct scores for that, tested honestly:
 
