@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this method or code, please cite it as below."
+title: "Item-level mean equating for question-bank exams with small classes: a re-examination"
+type: software
+authors:
+  - family-names: "Toledo Rivera"
+    given-names: "Pedro"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-17"
+keywords:
+  - test equating
+  - small samples
+  - question bank
+  - incomplete designs
+  - educational measurement
+  - balanced incomplete block design

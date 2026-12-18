@@ -1,0 +1,6 @@
+scenario,students,items,per_student,generator,noise,no_correction,thesis,thesis_app,item_mean,additive,additive_shrunk
+small_additive,30,12,4,additive,8,6.176,3.355,3.349,3.813,3.566,3.49
+small_noisy,30,12,4,additive,20,7.399,7.511,7.545,7.094,7.987,7.478
+medium_irt,60,20,5,irt,8,9.827,5.118,5.076,5.002,4.668,4.756
+medium_multiplicative,60,20,5,multiplicative,8,4.584,3.613,3.617,3.527,3.672,3.628
+large_irt,300,30,6,irt,8,7.177,4.419,4.417,4.415,4.337,4.338

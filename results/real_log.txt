@@ -1,0 +1,28 @@
+﻿{'students': 45, 'tests': 5, 'test_means': [5.37, 4.4, 4.75, 5.46, 4.74], 'sd_test_effect': 0.4557414254964982, 'sd_student': 0.8686348281334709, 'sd_residual': 1.1104615020228064}
+
+RMSE in grade points:
+items_per_student                 2               3               4       
+design                     balanced random balanced random balanced random
+no_correction                 0.649  0.648    0.430  0.432    0.264  0.264
+thesis                        0.622  0.622    0.409  0.411    0.250  0.250
+thesis_bonus_only             0.635  0.635    0.421  0.422    0.255  0.256
+thesis_app                    0.622  0.622    0.409  0.411    0.250  0.250
+thesis_app_bonus_only         0.635  0.635    0.421  0.422    0.255  0.256
+item_mean                     0.605  0.606    0.404  0.406    0.249  0.249
+item_mean_bonus_only          0.625  0.625    0.418  0.419    0.255  0.255
+additive                      0.630  0.631    0.410  0.412    0.250  0.250
+additive_bonus_only           0.637  0.638    0.422  0.423    0.255  0.255
+additive_shrunk               0.631  0.630    0.411  0.413    0.250  0.250
+additive_shrunk_bonus_only    0.639  0.638    0.422  0.423    0.255  0.256
+
+T=3, random design: relative RMSE reduction vs no correction (2.5-97.5 percentiles over draws)
+  thesis                       mean   4.9%  [ -4.2%,  12.1%]  better in 88.8% of draws
+  thesis_bonus_only            mean   2.3%  [ -4.4%,   8.1%]  better in 78.3% of draws
+  thesis_app                   mean   4.9%  [ -4.4%,  12.2%]  better in 88.4% of draws
+  thesis_app_bonus_only        mean   2.3%  [ -4.5%,   8.2%]  better in 78.0% of draws
+  item_mean                    mean   5.8%  [ -5.2%,  14.9%]  better in 87.7% of draws
+  item_mean_bonus_only         mean   2.9%  [ -5.0%,  11.0%]  better in 79.1% of draws
+  additive                     mean   4.5%  [ -7.3%,  13.7%]  better in 81.6% of draws
+  additive_bonus_only          mean   2.1%  [ -6.1%,   9.6%]  better in 72.5% of draws
+  additive_shrunk              mean   4.4%  [ -4.3%,  11.2%]  better in 90.2% of draws
+  additive_shrunk_bonus_only   mean   2.1%  [ -4.3%,   7.9%]  better in 81.0% of draws
