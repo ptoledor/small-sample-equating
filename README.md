@@ -5,7 +5,7 @@ harder ones by luck. This repository contains a simple way to correct scores for
 
 - **The method:** estimate each item's difficulty from within-student score differences, then subtract it.
 - **What it is:** one step of the additive model *score = student effect + item effect* (see the paper, Section 3).
-- **When it helps:** in simulations, corrections cut the scoring error by about 25–40% on average: around half
+- **When it helps:** in simulations, corrections cut the scoring error by about 25â€“40% on average: around half
   when per-item noise is low, much less in small noisy classes. With low noise use the shrunk additive fit
   (`additive_shrunk`); with high noise the plain item mean (`item_mean`) is as good or better. On one real course
   it helped only about 5%, because students' performance varied from test to test much more than the tests differed
@@ -60,7 +60,7 @@ python example.py small_additive     # or small_noisy, medium_irt, medium_multip
 ```
 
 The input format is a plain table `student, item, score`, one row per answered item, so you can try your own
-exam in the same way. `data/course_grades.csv` is a separate real example (45 students × 5 tests).
+exam in the same way. `data/course_grades.csv` is a separate real example (45 students Ã— 5 tests).
 
 ## Contents
 
@@ -73,35 +73,35 @@ exam in the same way. `data/course_grades.csv` is a separate real example (45 st
 | `make_figures.py` | Figures and tables for the paper |
 | `tests/` | Unit tests |
 | `data/simulated/` | Five simulated question-bank exams with ground truth |
-| `data/course_grades.csv` | De-identified real grades (45 students × 5 tests) |
+| `data/course_grades.csv` | De-identified real grades (45 students Ã— 5 tests) |
 | `results/` | All simulation runs, summaries and the tables quoted in the paper |
 | `paper/` | The paper |
 | `thesis_2022/` | The original thesis report (Spanish) |
 
 ## License and citation
 
-Code: MIT. Paper, figures and thesis report: CC BY 4.0. If you use it, see `CITATION.cff`.
+Code: MIT (`LICENSE`). Paper, figures and thesis report: CC BY 4.0 (`LICENSE-docs.md`). If you use it, see `CITATION.cff`.
 Ideas for improving it, such as real question-bank data, non-linear models or modules, are very welcome; please open an issue.
 
 ---
 
-## Resumen en español
+## Resumen en espaÃ±ol
 
-Corrección de puntajes para pruebas armadas desde un banco de preguntas, donde cada alumno responde preguntas
-distintas y algunos reciben, por azar, las más difíciles. El método estima la dificultad de cada pregunta comparando
+CorrecciÃ³n de puntajes para pruebas armadas desde un banco de preguntas, donde cada alumno responde preguntas
+distintas y algunos reciben, por azar, las mÃ¡s difÃ­ciles. El mÃ©todo estima la dificultad de cada pregunta comparando
 los puntajes dentro de cada alumno y la descuenta. Es exactamente un paso del modelo aditivo alumno + pregunta.
 
 Resultados principales:
 
-- En simulación, corregir reduce el error del puntaje entre 25% y 40% en promedio: cerca de la mitad cuando el ruido
+- En simulaciÃ³n, corregir reduce el error del puntaje entre 25% y 40% en promedio: cerca de la mitad cuando el ruido
   es bajo y bastante menos en cursos chicos con mucho ruido. Con poco ruido conviene el modelo aditivo con
   encogimiento (`additive_shrunk`); con mucho ruido basta el promedio simple por pregunta (`item_mean`).
-- El estimador original de la tesis funciona, pero en la reevaluación nunca fue la mejor opción.
-- Balancear la asignación de preguntas aporta poco.
+- El estimador original de la tesis funciona, pero en la reevaluaciÃ³n nunca fue la mejor opciÃ³n.
+- Balancear la asignaciÃ³n de preguntas aporta poco.
 - El repositorio trae cinco pruebas simuladas con la "verdad" conocida (`data/simulated/`) y un ejemplo de uso
-  (`example.py`), además de todas las corridas de la simulación.
+  (`example.py`), ademÃ¡s de todas las corridas de la simulaciÃ³n.
 - Como ejemplo con datos reales (un curso de 45 alumnos), la mejora fue de solo ~5%, porque el rendimiento de cada alumno variaba de una prueba a
-  otra mucho más que la dificultad entre pruebas. El paper incluye una regla para saber de antemano cuánto se puede
+  otra mucho mÃ¡s que la dificultad entre pruebas. El paper incluye una regla para saber de antemano cuÃ¡nto se puede
   ganar.
 
-Esta versión revisa y corrige la tesis de pregrado original (2022), que está en `thesis_2022/`.
+Esta versiÃ³n revisa y corrige la tesis de pregrado original (2022), que estÃ¡ en `thesis_2022/`.

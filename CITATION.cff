@@ -6,6 +6,7 @@ authors:
   - family-names: "Toledo Rivera"
     given-names: "Pedro"
 license: MIT
+repository-code: "https://github.com/ptoledor/small-sample-equating"
 version: "1.0.0"
 date-released: "2026-12-17"
 keywords:
